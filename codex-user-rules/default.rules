@@ -1,0 +1,17 @@
+# Optional user-level Codex execution rules.
+# Copy this file to ~/.codex/rules/default.rules, then restart Codex.
+# These rules are an additional safeguard; they do not replace AGENTS.md or approval controls.
+# Codex command rules are documented as controlling commands requested outside the sandbox.
+# Workspace sandbox protections and user review remain important.
+
+prefix_rule(
+    pattern = ["git"],
+    decision = "forbidden",
+    justification = "Git is user-only for Twiggy Genie. Do not run Git; ask the user to perform any required Git operation.",
+)
+
+prefix_rule(
+    pattern = ["git.exe"],
+    decision = "forbidden",
+    justification = "Git is user-only for Twiggy Genie. Do not run Git; ask the user to perform any required Git operation.",
+)
