@@ -1,0 +1,26 @@
+# Local application setup
+
+Phase 2 provides the app skeleton, persistence schema, and dataset validation/import tools. No database is created or seeded automatically.
+
+## API
+
+From `apps/api`:
+
+```sh
+uv sync --group dev
+uv run alembic upgrade head
+uv run python -m twiggy_genie.seed --validate-only
+uv run python -m twiggy_genie.seed
+uv run uvicorn twiggy_genie.main:app --reload
+```
+
+Database commands require `DATABASE_URL` to be set by the developer. The seed command inserts missing rows, preserves matching rows, and aborts on conflicting source IDs. It does not delete data. `--validate-only` does not connect to a database.
+
+## Web
+
+From `apps/web`:
+
+```sh
+npm ci
+npm run dev
+```

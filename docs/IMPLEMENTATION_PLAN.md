@@ -16,11 +16,13 @@
 - Acceptance: approved stack; endpoint and eight tool contracts recorded; auth, ownership, diet/allergen, ETA, subtotal, confirmation, lifecycle, and cancellation defaults documented.
 - Result: complete in documentation. No application code changed. Contract review/readback performed; no automated test suite exists yet, so no tests were run in this milestone.
 
-## Phase 2 — Foundation and data import (next; awaiting approval)
+## Phase 2 — Foundation and data import (complete)
 - Set up backend/frontend skeleton and local configuration.
 - Define schema/migrations.
 - Implement safe, repeatable dataset import preserving IDs.
 - Add seed validation tests.
+- Acceptance: app skeletons build; migration creates the approved schema; full dataset validates; importer is idempotent, inserts missing rows, and rejects conflicting IDs without overwriting or deleting.
+- Result: complete. `uv run pytest -q` passed; frontend typecheck and production build passed; migration was exercised against ephemeral SQLite and rendered as PostgreSQL SQL offline. No persistent database was migrated or seeded.
 
 ## Phase 3 — Authentication and profiles
 - Signup/login and user profile.
@@ -70,5 +72,5 @@
 
 ## Current status
 
-Milestone 1 is complete. The next planned milestone is Phase 2 (foundation and data import), which requires a separate user approval before implementation proceeds.
+Phases 1 and 2 are complete. Phase 3 (authentication and profiles) requires separate user approval before implementation proceeds.
 

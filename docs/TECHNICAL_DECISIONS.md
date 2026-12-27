@@ -22,6 +22,13 @@
 - Tests: Pytest for backend/domain/MCP/evaluation; focused frontend tests for required flows.
 - Proposed layout remains `apps/web`, `apps/api`, `tests`, and `scripts`; keep original `dataset/` files unchanged.
 
+### Pinned Phase 2 dependencies
+
+- API: Python 3.14, FastAPI 0.168.5, Pydantic 2.14.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.11, and Uvicorn 0.58.0.
+- API tests: pytest 9.2.0 and HTTPX 0.29.0.
+- Web: Next.js 16.5.3, React/React DOM 19.3.1, TypeScript 5.9.3.
+- `uv.lock` and `package-lock.json` lock transitive dependency versions. MCP SDK is added and pinned in Phase 6 when the transport adapter is implemented.
+
 ## Proposed database entities and relationships
 
 - `users` owns one `user_profiles` row, one active `carts` row, zero or more `orders`, and their confirmation records.
