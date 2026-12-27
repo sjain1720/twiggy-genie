@@ -36,6 +36,8 @@ twiggy-genie/
 
 Keep commerce business rules in a domain/service layer. REST routes, MCP tools, and Genie should call the same application services; do not duplicate cart/order/safety logic across transports.
 
+The Genie backend endpoint uses direct Gemini function calls from the existing MCP tool schemas. Model-proposed calls pass through the same shared MCP-to-service adapter used by the MCP server. The model cannot place orders in its tool loop; the authenticated Genie endpoint owns a hash-only confirmation state and requires affirmative user turns before calling the shared placement service.
+
 ## Security boundaries
 - Authenticate bearer token on every MCP request and resolve the user server-side.
 - Apply per-user authorization to every cart/order/confirmation query.

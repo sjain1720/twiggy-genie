@@ -131,6 +131,16 @@ class OrderConfirmation(Base):
     consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class GenieConversation(Base):
+    __tablename__ = "genie_conversations"
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    pending_confirmation_hash: Mapped[str | None] = mapped_column(String(64))
+    pending_confirmation_stage: Mapped[str | None] = mapped_column(String(24))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
 class Order(Base):
     __tablename__ = "orders"
     __table_args__ = (

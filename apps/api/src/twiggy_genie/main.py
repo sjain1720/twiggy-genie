@@ -4,6 +4,7 @@ from fastapi import FastAPI
 
 from twiggy_genie.auth import router as auth_router
 from twiggy_genie.commerce import router as commerce_router
+from twiggy_genie.genie import router as genie_router
 from twiggy_genie.mcp_server import create_mcp_asgi_app, server as mcp_server
 
 
@@ -16,6 +17,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Twiggy Genie API", version="0.1.0", lifespan=lifespan)
 app.include_router(auth_router)
 app.include_router(commerce_router)
+app.include_router(genie_router)
 
 
 @app.get("/health", tags=["system"])

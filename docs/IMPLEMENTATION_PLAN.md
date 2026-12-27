@@ -61,6 +61,8 @@
 - Prompt-injection-resistant handling of catalogue data.
 - Multi-turn cart edits and clarification behavior.
 - Mandatory preview and explicit user confirmation before ordering.
+- Acceptance: authenticated Genie calls use the same eight tool definitions and shared services as MCP; invalid model arguments are revalidated; model output cannot place an order; low-value placement requires a later explicit affirmative turn; high-value placement requires two distinct affirmations and a second preview; conversation state is user-scoped and confirmation IDs remain hash-stored; allergen-safe claims are rejected deterministically.
+- Result: implemented and verified against the existing MCP tool surface. Added `POST /api/genie/chat` with direct Gemini function calling, user-owned conversation confirmation state, shared MCP tool dispatch, bounded tool iterations, explicit confirmation handling, and deterministic allergen/order-claim protection. Multi-turn additions and re-preview are covered. The required tool set has no remove/decrement operation, so Genie cannot remove a dish or reduce its quantity without a contract change. Tests use a fake Gemini client; no API key was configured and no live Gemini request was made. `uv run pytest -q` passed 48 tests. The new migration was applied to ephemeral in-memory SQLite; no persistent database was migrated.
 
 ## Phase 8 — Web interface
 - Chat UI, streaming replies, visible tool trace, live cart panel.
@@ -80,5 +82,5 @@
 
 ## Current status
 
-Phases 1–6 are complete. Phase 7 (guardrails and Genie agent) requires separate user approval before implementation proceeds.
+Phases 1–7 are complete. Phase 8 (web UI) requires separate user approval before implementation proceeds.
 

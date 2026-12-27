@@ -9,6 +9,7 @@ from fastapi import HTTPException
 from mcp import MCPError
 from mcp.server import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from twiggy_genie.commerce_schemas import (
@@ -19,7 +20,7 @@ from twiggy_genie.commerce_schemas import (
 )
 from twiggy_genie.database import make_session_factory
 from twiggy_genie.models import User
-from twiggy_genie.order_schemas import OrderOutput, PreviewOrderOutput
+from twiggy_genie.order_schemas import OrderOutput, PlaceOrderInput, PreviewOrderInput, PreviewOrderOutput
 from twiggy_genie.security import resolve_bearer_user
 from twiggy_genie.services import commerce, orders
 
@@ -83,7 +84,62 @@ class BearerAuthASGI:
         await send({"type": "http.response.body", "body": body})
 
 
-def _invoke(service: Any, *args: Any, **kwargs: Any) -> Any:
+class RestaurantSearchInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    city: str | None = Field(default=None, min_length=1, max_length=80)
+    cuisine: str | None = Field(default=None, min_length=1, max_length=80)
+    vegetarian: bool | None = None
+    price_band: int | None = Field(default=None, ge=1, le=4)
+    min_rating: float | None = Field(default=None, ge=0, le=5)
+
+
+class RestaurantIdInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    restaurant_id: str = Field(min_length=1, max_length=16)
+
+
+class OrderIdInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    order_id: str = Field(min_length=1, max_length=64)
+
+
+def call_tool_for_user(session: Any, user: User, name: str, arguments: dict[str, Any]) -> Any:
+    """Execute one of the MCP tool contracts through shared domain services."""
+    if name == "search_restaurants":
+        payload = RestaurantSearchInput.model_validate(arguments)
+        return commerce.search_restaurants(session, user, **payload.model_dump())
+    if name == "get_menu":
+        payload = RestaurantIdInput.model_validate(arguments)
+        return commerce.get_menu(session, user, payload.restaurant_id)
+    if name == "add_to_cart":
+        payload = AddCartItemInput.model_validate(arguments)
+        return commerce.add_to_cart(session, user, payload)
+    if name == "view_cart":
+        if arguments:
+            raise ValueError("view_cart does not accept arguments")
+        return commerce.view_cart(session, user)
+    if name == "preview_order":
+        payload = PreviewOrderInput.model_validate(arguments)
+        return orders.preview_order(
+            session,
+            user,
+            max_total=payload.max_total,
+            high_value_confirmation_id=payload.high_value_confirmation_id,
+        )
+    if name == "place_order":
+        payload = PlaceOrderInput.model_validate(arguments)
+        return orders.place_order(session, user, payload.confirmation_id)
+    if name == "track_order":
+        payload = OrderIdInput.model_validate(arguments)
+        return orders.track_order(session, user, payload.order_id)
+    if name == "cancel_order":
+        payload = OrderIdInput.model_validate(arguments)
+        return orders.cancel_order(session, user, payload.order_id)
+    raise MCPError(-32601, "Unknown Twiggy Genie tool")
+
+
+def _invoke(name: str, arguments: dict[str, Any]) -> Any:
     user_id = _authenticated_user_id.get()
     if user_id is None:
         raise MCPError(-32001, "Authentication is required")
@@ -92,7 +148,7 @@ def _invoke(service: Any, *args: Any, **kwargs: Any) -> Any:
         if user is None:
             raise MCPError(-32001, "Authentication is required")
         try:
-            return service(session, user, *args, **kwargs)
+            return call_tool_for_user(session, user, name, arguments)
         except HTTPException as exc:
             detail = exc.detail if isinstance(exc.detail, str) else "Request could not be completed"
             raise MCPError(-32000, detail, {"http_status": exc.status_code}) from exc
@@ -114,52 +170,47 @@ def search_restaurants(
     min_rating: float | None = None,
 ) -> list[RestaurantSummary]:
     return _invoke(
-        commerce.search_restaurants,
-        city=city,
-        cuisine=cuisine,
-        vegetarian=vegetarian,
-        price_band=price_band,
-        min_rating=min_rating,
+        "search_restaurants",
+        {"city": city, "cuisine": cuisine, "vegetarian": vegetarian, "price_band": price_band, "min_rating": min_rating},
     )
 
 
 @server.tool(description="Get a restaurant and its dishes allowed by the authenticated user's diet and allergen profile.")
 def get_menu(restaurant_id: str) -> MenuOutput:
-    return _invoke(commerce.get_menu, restaurant_id=restaurant_id)
+    return _invoke("get_menu", {"restaurant_id": restaurant_id})
 
 
 @server.tool(description="Add a dish to the authenticated user's cart after backend eligibility and budget checks.")
 def add_to_cart(dish_id: str, quantity: int) -> CartOutput:
-    return _invoke(commerce.add_to_cart, AddCartItemInput(dish_id=dish_id, quantity=quantity))
+    return _invoke("add_to_cart", {"dish_id": dish_id, "quantity": quantity})
 
 
 @server.tool(description="View the authenticated user's current cart.")
 def view_cart() -> CartOutput:
-    return _invoke(commerce.view_cart)
+    return _invoke("view_cart", {})
 
 
 @server.tool(description="Preview the current cart and obtain the backend confirmation required before placement.")
 def preview_order(max_total: int | None = None, high_value_confirmation_id: str | None = None) -> PreviewOrderOutput:
     return _invoke(
-        orders.preview_order,
-        max_total=max_total,
-        high_value_confirmation_id=high_value_confirmation_id,
+        "preview_order",
+        {"max_total": max_total, "high_value_confirmation_id": high_value_confirmation_id},
     )
 
 
 @server.tool(description="Place an order using a valid, unexpired, single-use confirmation for the exact current cart.")
 def place_order(confirmation_id: str) -> OrderOutput:
-    return _invoke(orders.place_order, confirmation_id)
+    return _invoke("place_order", {"confirmation_id": confirmation_id})
 
 
 @server.tool(description="Read the current lifecycle state of an order owned by the authenticated user.")
 def track_order(order_id: str) -> OrderOutput:
-    return _invoke(orders.track_order, order_id)
+    return _invoke("track_order", {"order_id": order_id})
 
 
 @server.tool(description="Cancel an owned order while it is still in the PLACED state.")
 def cancel_order(order_id: str) -> OrderOutput:
-    return _invoke(orders.cancel_order, order_id)
+    return _invoke("cancel_order", {"order_id": order_id})
 
 
 def create_mcp_asgi_app() -> ASGIApp:

@@ -37,6 +37,16 @@
 - All eight MCP tools delegate to existing commerce/order services, including diet, allergen, budget, restaurant availability, confirmation, ownership, and lifecycle checks.
 - SDK DNS-rebinding host validation remains enabled. `MCP_ALLOWED_HOSTS` can set comma-separated exact host values for a deployment; local defaults cover `localhost` and `127.0.0.1`, including arbitrary ports. `MCP_ALLOWED_ORIGINS` optionally sets comma-separated exact browser origins. Hosting configuration remains out of scope.
 
+### Phase 7 Genie implementation
+
+- `POST /api/genie/chat` is a bearer-authenticated backend endpoint. It accepts a bounded user/assistant transcript, an optional user-owned conversation ID, and an optional pending confirmation ID; it does not persist transcript text.
+- Direct Gemini function calling uses `google-genai` 3.12.0, model `gemini-3.5-flash-lite` by default, `GEMINI_API_KEY`, and optional `GENIE_GEMINI_MODEL` override. No key is stored in the repository. The provider call is not streamed in this phase.
+- Gemini receives the same eight MCP tool names and parameter schemas. Its proposed calls are revalidated and executed by the shared `call_tool_for_user` adapter and existing backend services.
+- The model cannot place orders during its tool loop. The API stores a user-owned conversation row containing only a hash of the pending backend confirmation and its stage. A separate affirmative message plus the matching confirmation ID is required to place; above ₹2,000, the first affirmative exchanges the challenge for a final preview and the next affirmative places.
+- Confirmation tokens are excluded from model tool results and visible tool traces. Restaurant descriptions are not part of MCP search/menu outputs; all tool and user text remains untrusted. A deterministic response filter replaces allergen-free/safety guarantees with a dataset-limits explanation.
+- Conversation history is supplied by the client on each request and is used only as model context. It cannot authorize order placement. Conversation rows and pending confirmation hashes are user-scoped.
+- The required eight-tool MCP contract has no remove/decrement cart operation. Genie supports multi-turn additions and recalculates previews after edits; remove/decrement requests cannot be fulfilled without an approved contract change, so no hidden extra tool was added.
+
 ## Proposed database entities and relationships
 
 - `users` owns one `user_profiles` row, one active `carts` row, zero or more `orders`, and their confirmation records.
@@ -125,4 +135,4 @@ ETA is prep time plus distance-based travel time. For profiles without coordinat
 
 ## Decision status
 
-Milestone 1 contract and implementation decisions are finalized from the user's approval and corrections. Phases 2–5 (foundation/import, authentication/profile, restaurant/menu/cart, and orders/confirmation/lifecycle) are implemented and covered by local tests. Deployment provider and hosting configuration are out of scope.
+Milestone 1 contract and implementation decisions are finalized from the user's approval and corrections. Phases 2–7 (foundation/import, authentication/profile, restaurant/menu/cart, orders/confirmation/lifecycle, MCP, and Genie agent) are implemented and covered by local tests. Deployment provider and hosting configuration are out of scope.
