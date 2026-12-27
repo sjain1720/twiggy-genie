@@ -24,10 +24,12 @@
 - Acceptance: app skeletons build; migration creates the approved schema; full dataset validates; importer is idempotent, inserts missing rows, and rejects conflicting IDs without overwriting or deleting.
 - Result: complete. `uv run pytest -q` passed; frontend typecheck and production build passed; migration was exercised against ephemeral SQLite and rendered as PostgreSQL SQL offline. No persistent database was migrated or seeded.
 
-## Phase 3 — Authentication and profiles
+## Phase 3 — Authentication and profiles (complete)
 - Signup/login and user profile.
 - Eval token endpoint with exact contract.
 - Bearer authentication and per-user isolation tests.
+- Acceptance: eval token returns only a bearer token and authenticates profile requests; signup requires email, password, and address-bearing profile; login returns a new bearer token; user profile changes remain isolated.
+- Result: complete. 23 backend tests passed, including invalid auth, eval-token shape, signup/login, profile validation, and two-user isolation. No PostgreSQL database was used.
 
 ## Phase 4 — Commerce domain and REST API
 - Restaurant search and filters.
@@ -72,5 +74,5 @@
 
 ## Current status
 
-Phases 1 and 2 are complete. Phase 3 (authentication and profiles) requires separate user approval before implementation proceeds.
+Phases 1–3 are complete. Phase 4 (commerce domain and REST API) requires separate user approval before implementation proceeds.
 

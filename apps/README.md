@@ -11,6 +11,7 @@ uv sync --group dev
 uv run alembic upgrade head
 uv run python -m twiggy_genie.seed --validate-only
 uv run python -m twiggy_genie.seed
+uv run pytest -q
 uv run uvicorn twiggy_genie.main:app --reload
 ```
 

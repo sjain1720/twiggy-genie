@@ -44,7 +44,7 @@
 - Implement assignment-required signup/login and profile management, plus `POST /api/eval/token`.
 - Eval-token request requires `diet`, `allergens`, `city`, and numeric `budget` as shown in the assignment profile shape; response is exactly `{"token":"..."}`. It creates a fresh user and profile. Normal signup also requires a default budget; no undocumented default value is added.
 - Signup accepts email, password, and profile; login accepts email and password. Passwords are stored as scrypt hashes. Auth returns an opaque bearer token. Evaluation tokens use the same bearer authentication path.
-- The signup/profile address is stored as text. The evaluator's city-only profile remains valid. Budget is the profile's default cart-subtotal ceiling; an explicit request ceiling can be lower.
+- Normal signup requires an address stored as text. The evaluator's city-only profile may omit it. Budget is the profile's default cart-subtotal ceiling; an explicit request ceiling can be lower.
 - Minimal REST paths: `POST /api/auth/signup`, `POST /api/auth/login`, `GET /api/profile`, `PATCH /api/profile`, and `POST /api/eval/token`.
 
 ### Commerce REST API
@@ -115,4 +115,4 @@ ETA is prep time plus distance-based travel time. For profiles without coordinat
 
 ## Decision status
 
-Milestone 1 contract and implementation decisions are finalized from the user's approval and corrections. No application code has been implemented in this milestone. Deployment provider and hosting configuration are out of scope.
+Milestone 1 contract and implementation decisions are finalized from the user's approval and corrections. Phase 2 foundation and Phase 3 authentication/profile endpoints are implemented and covered by local tests. Deployment provider and hosting configuration are out of scope.
