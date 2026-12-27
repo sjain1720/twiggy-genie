@@ -53,6 +53,8 @@
 - Bearer auth per user.
 - Streamable HTTP `/mcp` endpoint.
 - Verify with MCP Inspector and at least one named MCP client.
+- Acceptance: MCP exposes exactly the eight required tool names; each request requires a valid bearer token; calls use the same authenticated user and service validations as REST; local Streamable HTTP client can exercise discovery, menu, cart, preview, placement, tracking, and cancellation.
+- Result: complete. Official Python MCP SDK 2.4.1 serves `/mcp` with typed input/output schemas and a per-request bearer-auth wrapper; all tools delegate to the existing commerce/order services. The official SDK Streamable HTTP client exercised all eight tools against the ASGI app; missing/invalid bearer tokens were rejected. `uv run pytest -q` passed 43 tests total. No MCP Inspector run or external hosted-client verification was performed.
 
 ## Phase 7 — Guardrails and Genie agent
 - Deterministic diet/allergen/price/open-state validation.
@@ -78,5 +80,5 @@
 
 ## Current status
 
-Phases 1–5 are complete. Phase 6 (MCP server) requires separate user approval before implementation proceeds.
+Phases 1–6 are complete. Phase 7 (guardrails and Genie agent) requires separate user approval before implementation proceeds.
 

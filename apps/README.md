@@ -17,6 +17,8 @@ uv run uvicorn twiggy_genie.main:app --reload
 
 Database commands require `DATABASE_URL` to be set by the developer. The seed command inserts missing rows, preserves matching rows, and aborts on conflicting source IDs. It does not delete data. `--validate-only` does not connect to a database.
 
+The authenticated MCP Streamable HTTP endpoint is `/mcp` and exposes the eight assignment tools. MCP clients use the same `Authorization: Bearer <token>` credentials as the REST API. For a non-local host, configure `MCP_ALLOWED_HOSTS` as a comma-separated list of allowed host header values; browser clients that send an `Origin` header also require matching comma-separated values in `MCP_ALLOWED_ORIGINS`.
+
 ## Web
 
 From `apps/web`:

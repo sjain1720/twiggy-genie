@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import secrets
+from datetime import datetime, timezone
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -11,6 +12,21 @@ from twiggy_genie.database import get_session
 from twiggy_genie.models import ApiToken, User
 
 bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def resolve_bearer_user(session: Session, raw_token: str) -> User | None:
+    """Resolve an opaque API bearer token without exposing token material."""
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    record = session.scalar(select(ApiToken).where(ApiToken.token_hash == token_hash))
+    if record is None:
+        return None
+    if record.expires_at is not None:
+        expires_at = record.expires_at
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        if expires_at <= datetime.now(timezone.utc):
+            return None
+    return session.get(User, record.user_id)
 
 
 def hash_password(password: str) -> str:
@@ -55,11 +71,7 @@ def get_current_user(
     )
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise unauthorized
-    token_hash = hashlib.sha256(credentials.credentials.encode("utf-8")).hexdigest()
-    record = session.scalar(select(ApiToken).where(ApiToken.token_hash == token_hash))
-    if record is None:
-        raise unauthorized
-    user = session.get(User, record.user_id)
+    user = resolve_bearer_user(session, credentials.credentials)
     if user is None:
         raise unauthorized
     return user

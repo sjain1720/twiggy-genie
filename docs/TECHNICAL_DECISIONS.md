@@ -29,6 +29,14 @@
 - Web: Next.js 16.5.3, React/React DOM 19.3.1, TypeScript 5.9.3.
 - `uv.lock` and `package-lock.json` lock transitive dependency versions. MCP SDK is added and pinned in Phase 6 when the transport adapter is implemented.
 
+### Phase 6 MCP implementation
+
+- The API pins the official `mcp` Python package at 2.4.1.
+- Streamable HTTP is mounted at `/mcp`; the top-level ASGI lifespan starts the SDK session manager.
+- Every MCP HTTP request requires the same opaque bearer token used by REST. The adapter resolves that token through the shared token table and carries only the resulting authenticated user ID into tool execution; no MCP tool accepts a user ID.
+- All eight MCP tools delegate to existing commerce/order services, including diet, allergen, budget, restaurant availability, confirmation, ownership, and lifecycle checks.
+- SDK DNS-rebinding host validation remains enabled. `MCP_ALLOWED_HOSTS` can set comma-separated exact host values for a deployment; local defaults cover `localhost` and `127.0.0.1`, including arbitrary ports. `MCP_ALLOWED_ORIGINS` optionally sets comma-separated exact browser origins. Hosting configuration remains out of scope.
+
 ## Proposed database entities and relationships
 
 - `users` owns one `user_profiles` row, one active `carts` row, zero or more `orders`, and their confirmation records.
