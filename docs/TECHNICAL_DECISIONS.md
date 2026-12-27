@@ -53,6 +53,15 @@
 - Browser API requests use a same-origin Next.js rewrite to `API_SERVER_ORIGIN` (default `http://127.0.0.1:8000`), avoiding a separate browser CORS configuration.
 - `POST /api/genie/chat/stream` emits SSE status, tool-call, text-delta, and complete events consumed by the page. The agent finishes the Gemini request before emitting text deltas; provider token-by-token streaming remains unimplemented.
 
+### Phase 9 evaluation
+
+- Run the supplied `dataset/intents.json` records in source order, retaining repeated request text and profile variants. Default count is all 40; `--limit N` selects a prefix.
+- The CLI uses the real ASGI application and shared services with an isolated in-memory SQLite database. It issues a fresh evaluation token/profile for each intent and checks the record's declared expectations. A ₹500 profile budget is used only when an intent profile omits budget; this is an evaluator fallback, not a dataset or commerce rule.
+- Report completed/successful counts, constraint violations, average tool calls and latency, and aggregate input/output tokens when Gemini supplies usage metadata.
+- Estimated cost is computed only when both `GEMINI_INPUT_USD_PER_MILLION` and `GEMINI_OUTPUT_USD_PER_MILLION` are configured and token counts are present. No provider pricing is embedded.
+- The run on 2026-12-28 was blocked because `GEMINI_API_KEY` was absent: 40 requested, 0 completed. Live success, violations, tool calls, latency, tokens, and cost are unavailable. This is not a passing or failing intent result.
+- Evaluation safety tests run without Gemini and cover diet rules, each supported allergen tag, unknown allergen data, expectation checks, and metrics aggregation. These tests do not count toward the required live intent run.
+
 ## Proposed database entities and relationships
 
 - `users` owns one `user_profiles` row, one active `carts` row, zero or more `orders`, and their confirmation records.
@@ -141,4 +150,4 @@ ETA is prep time plus distance-based travel time. For profiles without coordinat
 
 ## Decision status
 
-Milestone 1 contract and implementation decisions are finalized from the user's approval and corrections. Phases 2–7 (foundation/import, authentication/profile, restaurant/menu/cart, orders/confirmation/lifecycle, MCP, and Genie agent) are implemented and covered by local tests. Deployment provider and hosting configuration are out of scope.
+Milestone 1 contract and implementation decisions are finalized from the user's approval and corrections. Phases 2–8 are implemented and covered by local tests. Phase 9's evaluator and hardening tests are implemented; the live 25-intent evaluation remains blocked until a Gemini API key is configured. Deployment provider and hosting configuration are out of scope.

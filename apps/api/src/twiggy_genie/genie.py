@@ -17,7 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from twiggy_genie.database import get_session
-from twiggy_genie.genie_schemas import GenieChatInput, GenieChatOutput, GenieToolCall
+from twiggy_genie.genie_schemas import GenieChatInput, GenieChatOutput, GenieModelUsage, GenieToolCall
 from twiggy_genie.mcp_server import call_tool_for_user, server as mcp_server
 from twiggy_genie.models import GenieConversation, User
 from twiggy_genie.order_schemas import OrderOutput, PreviewOrderOutput
@@ -155,6 +155,7 @@ def _output(
     preview: PreviewOrderOutput | None = None,
     order: OrderOutput | None = None,
     pending_confirmation_id: str | None = None,
+    model_usage: GenieModelUsage | None = None,
 ) -> GenieChatOutput:
     if user.profile and user.profile.allergens:
         message += (
@@ -180,6 +181,7 @@ def _output(
             else "place_order" if pending_confirmation_id else None
         ),
         pending_confirmation_id=pending_confirmation_id,
+        model_usage=model_usage,
     )
 
 
@@ -278,6 +280,9 @@ def _run_agent(
     tool_calls: list[GenieToolCall] = []
     last_preview: PreviewOrderOutput | None = None
     placement_blocked = False
+    request_count = 0
+    input_tokens = 0
+    output_tokens = 0
 
     for _ in range(6):
         response = client.models.generate_content(
@@ -290,6 +295,10 @@ def _run_agent(
                 max_output_tokens=1200,
             ),
         )
+        request_count += 1
+        usage_metadata = getattr(response, "usage_metadata", None)
+        input_tokens += int(getattr(usage_metadata, "prompt_token_count", 0) or 0)
+        output_tokens += int(getattr(usage_metadata, "candidates_token_count", 0) or 0)
         if not response.candidates:
             raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Genie did not return a response")
         candidate_content = response.candidates[0].content
@@ -323,6 +332,11 @@ def _run_agent(
                 tool_calls=tool_calls,
                 preview=last_preview,
                 pending_confirmation_id=pending_id,
+                model_usage=GenieModelUsage(
+                    request_count=request_count,
+                    input_tokens=input_tokens,
+                    output_tokens=output_tokens,
+                ),
             )
 
         function_responses: list[types.Part] = []

@@ -21,6 +21,22 @@ The authenticated MCP Streamable HTTP endpoint is `/mcp` and exposes the eight a
 
 The Genie agent endpoints are `POST /api/genie/chat` (JSON) and `POST /api/genie/chat/stream` (SSE); both require a bearer token. Set `GEMINI_API_KEY` in the API process environment to enable model calls; `GENIE_GEMINI_MODEL` optionally overrides the default `gemini-3.5-flash-lite`. No API key is committed or read from repository environment files. The SSE endpoint emits tool events and text chunks after the Gemini tool loop finishes; it does not stream provider tokens during generation.
 
+## Evaluation
+
+From `apps/api`, run the supplied intent records against the local ASGI app and an isolated in-memory SQLite database:
+
+```sh
+uv run python -m twiggy_genie.evaluation
+```
+
+The runner retains source record order and repeated request text. Use `--limit N` for a smaller run. Each record receives a fresh evaluation token/profile; the evaluator records expectation checks, tool-call count, request latency, and Gemini token usage when the provider reports it. It does not write an evaluation report to disk. The evaluator uses a ₹500 profile budget when a source profile does not specify one.
+
+For cost estimation, set `GEMINI_INPUT_USD_PER_MILLION` and `GEMINI_OUTPUT_USD_PER_MILLION` to the applicable provider rates. Cost remains unavailable unless both rates and token counts are present; rates are not hard-coded.
+
+Phase 9 result on 2026-12-28: **blocked; no live intents were run** because `GEMINI_API_KEY` was not configured. The command reported 40 requested, 0 completed, and `null` for success rate, constraint violations, tool-call/latency averages, token totals, and estimated cost. These metrics are unavailable, not zero. No Genie quality or end-to-end success claim is made from this run.
+
+The local backend test suite did run: `uv run pytest -q` completed with **68 passed**. This verifies the implemented API/domain/MCP and evaluation safety cases, but does not replace the blocked live Genie intent evaluation.
+
 ## Web
 
 From `apps/web`:

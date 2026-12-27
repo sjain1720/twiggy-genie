@@ -71,10 +71,12 @@
 - Result: web UI implemented with account access, chat, confirmation actions, visible tool-call events, live cart polling, and error states. `POST /api/genie/chat/stream` emits status, tool-call, text-delta, and complete SSE events; the page consumes the stream and updates the reply as text chunks arrive. Gemini generation completes before text deltas are emitted, so provider token-by-token streaming is not implemented. Production build and typecheck pass; backend suite passes 49 tests.
 
 ## Phase 9 — Evaluation and hardening
-- Run at least 25 distinct intent records end-to-end (prefer all 40).
+- Run at least 25 separate supplied intent records end-to-end (prefer all 40; retain repeated request text with different profiles).
 - Report success, constraint violations, average tool calls, latency, and cost.
 - Add adversarial/hidden-test-style cases.
 - Document actual failures and fixes; never fabricate results.
+- Acceptance: run at least 25 separate supplied intent records end-to-end and record measured metrics; adversarial cases cover diet/allergen restrictions and unsafe ordering; README contains actual results.
+- Result: evaluator implemented at `apps/api/src/twiggy_genie/evaluation.py`; it preserves all 40 supplied records, uses isolated in-memory SQLite, and reports per-intent checks, tool calls, latency, and available token/cost data. Added tests for every supported allergen tag, unknown allergen data, diet combinations, expectation scoring, and metric aggregation. `uv run pytest -q` passed 68 tests. The evaluator was run, but live evaluation is **blocked**: `GEMINI_API_KEY` is absent, so 0/40 intents completed and all live metrics are unavailable. README records the exact result. Phase 9 acceptance is not complete until at least 25 real intent records run successfully through Genie.
 
 ## Phase 10 — Deployment and handoff
 - Verify free-tier suitability and external MCP reachability.
@@ -84,5 +86,5 @@
 
 ## Current status
 
-Phases 1–8 are implemented. Provider token-by-token streaming remains outstanding.
+Phases 1–8 are implemented. Phase 9 evaluation tooling and hardening tests are implemented, but the live evaluation acceptance criterion remains blocked pending a configured Gemini API key. Provider token-by-token streaming remains outstanding.
 

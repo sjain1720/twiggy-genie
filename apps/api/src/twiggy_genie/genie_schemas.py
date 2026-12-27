@@ -24,6 +24,12 @@ class GenieToolCall(BaseModel):
     result: object
 
 
+class GenieModelUsage(BaseModel):
+    request_count: int
+    input_tokens: int
+    output_tokens: int
+
+
 class GenieChatOutput(BaseModel):
     conversation_id: UUID
     message: str
@@ -34,3 +40,4 @@ class GenieChatOutput(BaseModel):
     awaiting_confirmation: bool = False
     confirmation_step: Literal["high_value_acknowledgement", "place_order"] | None = None
     pending_confirmation_id: str | None = None
+    model_usage: GenieModelUsage | None = None
