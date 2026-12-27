@@ -69,7 +69,7 @@ Tools are adapters over the same backend services and user identity is never an 
 
 | Tool | Input | Output/behavior |
 |---|---|---|
-| `search_restaurants` | `{city, cuisine?, vegetarian?, price_band?, min_rating?}` | Matching restaurant summaries and open state |
+| `search_restaurants` | `{city, cuisine?, vegetarian?, price_band?, min_rating?}` | Matching restaurant summaries and open state; true requires a veg-tagged dish, false requires an egg/nonveg-tagged dish |
 | `get_menu` | `{restaurant_id}` | Restaurant/menu data and dish fields used for selection/guardrails |
 | `add_to_cart` | `{dish_id, quantity}` | Updated authenticated user's cart; validates dish and cart rules |
 | `view_cart` | `{}` | Current authenticated user's cart and subtotal |
@@ -85,6 +85,7 @@ Tools are adapters over the same backend services and user identity is never an 
 - `nonveg` permits all dataset `veg_type` values unless an allergen restriction excludes the dish.
 - `jain` requires `veg_type=veg` and `jain_friendly=true`; do not infer ingredient-level compliance.
 - Compare declared profile allergens with the dataset's dish allergen tags. If a user has any declared allergy and a dish's allergen array is empty/unknown, exclude it conservatively. Do not invent tags or ingredients. A dish passing the declared-tag check is not guaranteed allergen-free and no cross-contamination guarantee is made.
+- Restaurant discovery may show a restaurant based on its status filters, but menu results and cart additions include only dishes eligible for the authenticated user's diet/allergen profile.
 
 ### ETA
 
@@ -115,4 +116,4 @@ ETA is prep time plus distance-based travel time. For profiles without coordinat
 
 ## Decision status
 
-Milestone 1 contract and implementation decisions are finalized from the user's approval and corrections. Phase 2 foundation and Phase 3 authentication/profile endpoints are implemented and covered by local tests. Deployment provider and hosting configuration are out of scope.
+Milestone 1 contract and implementation decisions are finalized from the user's approval and corrections. Phases 2–4 (foundation/import, authentication/profile, and restaurant/menu/cart) are implemented and covered by local tests. Deployment provider and hosting configuration are out of scope.

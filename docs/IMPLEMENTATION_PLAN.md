@@ -31,12 +31,14 @@
 - Acceptance: eval token returns only a bearer token and authenticates profile requests; signup requires email, password, and address-bearing profile; login returns a new bearer token; user profile changes remain isolated.
 - Result: complete. 23 backend tests passed, including invalid auth, eval-token shape, signup/login, profile validation, and two-user isolation. No PostgreSQL database was used.
 
-## Phase 4 — Commerce domain and REST API
+## Phase 4 — Commerce domain and REST API (complete)
 - Restaurant search and filters.
 - Menu retrieval.
 - Cart operations.
 - ETA calculation using approved origin fallback/address strategy.
 - Closed restaurant enforcement.
+- Acceptance: typed service/API tests cover filters, menu IDs, cart ownership, closed restaurant rejection, and approved ETA fallback behavior.
+- Result: complete. Commerce behavior is in shared services, with authenticated REST adapters. 32 backend tests pass across phases 2–4. ETA uses the approved dataset-derived city origin; no PostgreSQL state was changed.
 
 ## Phase 5 — Orders and confirmation safety
 - Preview/confirmation records.
@@ -74,5 +76,5 @@
 
 ## Current status
 
-Phases 1–3 are complete. Phase 4 (commerce domain and REST API) requires separate user approval before implementation proceeds.
+Phases 1–4 are complete. Phase 5 (orders and confirmation safety) requires separate user approval before implementation proceeds.
 
