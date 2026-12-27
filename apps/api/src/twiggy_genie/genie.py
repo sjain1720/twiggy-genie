@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import os
 import re
 from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import StreamingResponse
 from google import genai
 from google.genai import types
 from pydantic import ValidationError
@@ -172,6 +174,11 @@ def _output(
         preview=safe_preview,
         order=_plain(order) if order is not None else None,
         awaiting_confirmation=pending_confirmation_id is not None,
+        confirmation_step=(
+            "high_value_acknowledgement"
+            if pending_confirmation_id and conversation.pending_confirmation_stage == "high_value_challenge"
+            else "place_order" if pending_confirmation_id else None
+        ),
         pending_confirmation_id=pending_confirmation_id,
     )
 
@@ -362,9 +369,51 @@ def genie_chat(
         return confirmation_output
     if payload.confirmation_id is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Confirmation is not active")
+    if conversation.pending_confirmation_hash is not None:
+        conversation.pending_confirmation_hash = None
+        conversation.pending_confirmation_stage = None
+        session.commit()
     try:
         return _run_agent(session, user, conversation, payload)
     except HTTPException:
         raise
     except Exception as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Genie could not complete the request") from exc
+
+
+def _sse(event: str, data: Any) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False, separators=(',', ':'))}\n\n"
+
+
+@router.post("/api/genie/chat/stream")
+def genie_chat_stream(
+    payload: GenieChatInput,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+) -> StreamingResponse:
+    if payload.messages[-1].role != "user":
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="The latest message must be from the user")
+
+    def events():
+        yield _sse("status", {"state": "working"})
+        try:
+            result = genie_chat(payload, user, session)
+        except HTTPException as exc:
+            yield _sse("error", {"detail": exc.detail})
+            return
+        except Exception:
+            yield _sse("error", {"detail": "Genie could not complete the request"})
+            return
+
+        for call in result.tool_calls:
+            yield _sse("tool_call", call.model_dump(mode="json"))
+        message = result.message
+        for offset in range(0, len(message), 32):
+            yield _sse("text_delta", {"text": message[offset : offset + 32]})
+        yield _sse("complete", result.model_dump(mode="json"))
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

@@ -47,6 +47,12 @@
 - Conversation history is supplied by the client on each request and is used only as model context. It cannot authorize order placement. Conversation rows and pending confirmation hashes are user-scoped.
 - The required eight-tool MCP contract has no remove/decrement cart operation. Genie supports multi-turn additions and recalculates previews after edits; remove/decrement requests cannot be fulfilled without an approved contract change, so no hidden extra tool was added.
 
+### Phase 8 Web interface
+
+- The Next.js page handles sign-up/sign-in, the authenticated Genie chat, visible tool-call traces, order previews and confirmation actions, and a cart panel refreshed after each reply and polled during the session.
+- Browser API requests use a same-origin Next.js rewrite to `API_SERVER_ORIGIN` (default `http://127.0.0.1:8000`), avoiding a separate browser CORS configuration.
+- `POST /api/genie/chat/stream` emits SSE status, tool-call, text-delta, and complete events consumed by the page. The agent finishes the Gemini request before emitting text deltas; provider token-by-token streaming remains unimplemented.
+
 ## Proposed database entities and relationships
 
 - `users` owns one `user_profiles` row, one active `carts` row, zero or more `orders`, and their confirmation records.

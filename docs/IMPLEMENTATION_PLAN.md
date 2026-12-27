@@ -67,6 +67,8 @@
 ## Phase 8 — Web interface
 - Chat UI, streaming replies, visible tool trace, live cart panel.
 - Error and clarification states.
+- Acceptance: users can sign up/sign in with profile data, send multi-turn Genie requests, view tool calls and preview contents, explicitly confirm both confirmation steps, see the authenticated cart update, and recover from API/provider errors. Replies and tool events are delivered through an SSE response.
+- Result: web UI implemented with account access, chat, confirmation actions, visible tool-call events, live cart polling, and error states. `POST /api/genie/chat/stream` emits status, tool-call, text-delta, and complete SSE events; the page consumes the stream and updates the reply as text chunks arrive. Gemini generation completes before text deltas are emitted, so provider token-by-token streaming is not implemented. Production build and typecheck pass; backend suite passes 49 tests.
 
 ## Phase 9 — Evaluation and hardening
 - Run at least 25 distinct intent records end-to-end (prefer all 40).
@@ -82,5 +84,5 @@
 
 ## Current status
 
-Phases 1–7 are complete. Phase 8 (web UI) requires separate user approval before implementation proceeds.
+Phases 1–8 are implemented. Provider token-by-token streaming remains outstanding.
 

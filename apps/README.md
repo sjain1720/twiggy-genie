@@ -19,7 +19,7 @@ Database commands require `DATABASE_URL` to be set by the developer. The seed co
 
 The authenticated MCP Streamable HTTP endpoint is `/mcp` and exposes the eight assignment tools. MCP clients use the same `Authorization: Bearer <token>` credentials as the REST API. For a non-local host, configure `MCP_ALLOWED_HOSTS` as a comma-separated list of allowed host header values; browser clients that send an `Origin` header also require matching comma-separated values in `MCP_ALLOWED_ORIGINS`.
 
-The Genie agent endpoint is `POST /api/genie/chat` and also requires a bearer token. Set `GEMINI_API_KEY` in the API process environment to enable model calls; `GENIE_GEMINI_MODEL` optionally overrides the default `gemini-3.5-flash-lite`. No API key is committed or read from repository environment files. Phase 7 returns a complete response after the Gemini tool loop; streamed UI replies and visible tool traces are Phase 8 work.
+The Genie agent endpoints are `POST /api/genie/chat` (JSON) and `POST /api/genie/chat/stream` (SSE); both require a bearer token. Set `GEMINI_API_KEY` in the API process environment to enable model calls; `GENIE_GEMINI_MODEL` optionally overrides the default `gemini-3.5-flash-lite`. No API key is committed or read from repository environment files. The SSE endpoint emits tool events and text chunks after the Gemini tool loop finishes; it does not stream provider tokens during generation.
 
 ## Web
 
@@ -29,3 +29,5 @@ From `apps/web`:
 npm ci
 npm run dev
 ```
+
+The web app proxies `/api/*` to the API server. It defaults to `http://127.0.0.1:8000`; set `API_SERVER_ORIGIN` in the Next.js server environment to use another API origin. The browser stores its bearer token only for the current tab session. Sign-up collects the required profile fields; sign-in uses the existing account. The chat displays tool-call names/arguments and a cart panel that refreshes after replies and every 12 seconds while open.

@@ -1,5 +1,7 @@
 from uuid import UUID
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -30,4 +32,5 @@ class GenieChatOutput(BaseModel):
     preview: dict[str, object] | None = None
     order: dict[str, object] | None = None
     awaiting_confirmation: bool = False
+    confirmation_step: Literal["high_value_acknowledgement", "place_order"] | None = None
     pending_confirmation_id: str | None = None

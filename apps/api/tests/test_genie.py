@@ -313,3 +313,22 @@ def test_genie_reports_missing_provider_key_without_exposing_configuration(genie
     response = asyncio.run(request())
     assert response.status_code == 503
     assert "GEMINI_API_KEY" in response.json()["detail"]
+
+
+def test_genie_stream_endpoint_emits_tool_and_text_events(genie: GenieHarness) -> None:
+    genie.set_model([_response("", _function("view_cart")), _response("Your cart is empty.")])
+    token = genie.user_token()
+
+    async def request():
+        return await genie.request(
+            "POST", "/api/genie/chat/stream", token=token,
+            payload={"messages": [{"role": "user", "content": "Show my cart."}]},
+        )
+
+    response = asyncio.run(request())
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    assert "event: status" in response.text
+    assert "event: tool_call" in response.text
+    assert "event: text_delta" in response.text
+    assert "event: complete" in response.text
