@@ -104,6 +104,7 @@ ETA is prep time plus distance-based travel time. For profiles without coordinat
 - Preserve the required ordered states: `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`.
 - Simulator state is derived from persisted `placed_at` and configured stage interval, not in-memory timers. Default interval is 60 seconds per transition. Reading/tracking an order calculates and persists any elapsed transitions, so restart does not reset progress.
 - Cancellation is allowed only while current state is `PLACED`; later cancellation is rejected.
+- Successful placement stores order-item snapshots, consumes the confirmation, and clears/increments the cart so the placed basket is not left ready for accidental duplicate placement.
 
 ## Security requirements
 
@@ -116,4 +117,4 @@ ETA is prep time plus distance-based travel time. For profiles without coordinat
 
 ## Decision status
 
-Milestone 1 contract and implementation decisions are finalized from the user's approval and corrections. Phases 2–4 (foundation/import, authentication/profile, and restaurant/menu/cart) are implemented and covered by local tests. Deployment provider and hosting configuration are out of scope.
+Milestone 1 contract and implementation decisions are finalized from the user's approval and corrections. Phases 2–5 (foundation/import, authentication/profile, restaurant/menu/cart, and orders/confirmation/lifecycle) are implemented and covered by local tests. Deployment provider and hosting configuration are out of scope.

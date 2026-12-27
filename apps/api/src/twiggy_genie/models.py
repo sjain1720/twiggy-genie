@@ -123,6 +123,7 @@ class OrderConfirmation(Base):
     cart_version: Mapped[int] = mapped_column(Integer)
     snapshot_hash: Mapped[str] = mapped_column(String(64))
     subtotal: Mapped[int] = mapped_column(Integer)
+    max_total: Mapped[int | None] = mapped_column(Integer)
     stage: Mapped[str] = mapped_column(String(24))
     challenge_hash: Mapped[str | None] = mapped_column(ForeignKey("order_confirmations.token_hash"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

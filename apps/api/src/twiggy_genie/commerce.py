@@ -4,7 +4,9 @@ from sqlalchemy.orm import Session
 from twiggy_genie.commerce_schemas import AddCartItemInput, CartOutput, MenuOutput, RestaurantSummary
 from twiggy_genie.database import get_session
 from twiggy_genie.models import User
+from twiggy_genie.order_schemas import OrderOutput, PlaceOrderInput, PreviewOrderInput, PreviewOrderOutput
 from twiggy_genie.security import get_current_user
+from twiggy_genie.services.orders import cancel_order, place_order, preview_order, track_order
 from twiggy_genie.services.commerce import add_to_cart, get_menu, remove_from_cart, search_restaurants, view_cart
 
 router = APIRouter()
@@ -64,3 +66,45 @@ def cart_remove(
     session: Session = Depends(get_session),
 ) -> CartOutput:
     return remove_from_cart(session, user, dish_id)
+
+
+@router.post("/api/orders/preview", response_model=PreviewOrderOutput)
+def order_preview(
+    payload: PreviewOrderInput | None = None,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+) -> PreviewOrderOutput:
+    request = payload or PreviewOrderInput()
+    return preview_order(
+        session,
+        user,
+        max_total=request.max_total,
+        high_value_confirmation_id=request.high_value_confirmation_id,
+    )
+
+
+@router.post("/api/orders", response_model=OrderOutput)
+def order_place(
+    payload: PlaceOrderInput,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+) -> OrderOutput:
+    return place_order(session, user, payload.confirmation_id)
+
+
+@router.get("/api/orders/{order_id}", response_model=OrderOutput)
+def order_track(
+    order_id: str,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+) -> OrderOutput:
+    return track_order(session, user, order_id)
+
+
+@router.post("/api/orders/{order_id}/cancel", response_model=OrderOutput)
+def order_cancel(
+    order_id: str,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+) -> OrderOutput:
+    return cancel_order(session, user, order_id)

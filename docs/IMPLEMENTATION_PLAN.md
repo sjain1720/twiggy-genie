@@ -40,11 +40,13 @@
 - Acceptance: typed service/API tests cover filters, menu IDs, cart ownership, closed restaurant rejection, and approved ETA fallback behavior.
 - Result: complete. Commerce behavior is in shared services, with authenticated REST adapters. 32 backend tests pass across phases 2–4. ETA uses the approved dataset-derived city origin; no PostgreSQL state was changed.
 
-## Phase 5 — Orders and confirmation safety
+## Phase 5 — Orders and confirmation safety (complete)
 - Preview/confirmation records.
 - Cart snapshot/version binding, expiry, single-use semantics.
 - Place, track, cancel, and lifecycle simulator.
 - Negative tests for replay, stale cart, wrong user, expiry, closed restaurant.
+- Acceptance: only a current, unexpired, unused, same-user confirmation for the exact cart snapshot can place an order; lifecycle and cancellation follow approved rules.
+- Result: complete. Backend enforces low- and high-value confirmation flows, clears the cart after placement, and calculates/persists lifecycle progress from `placed_at`. 41 backend tests pass across Phases 2–5. Migration chain applied to ephemeral SQLite; no PostgreSQL database was changed.
 
 ## Phase 6 — MCP server
 - Implement eight typed tools using shared application services.
@@ -76,5 +78,5 @@
 
 ## Current status
 
-Phases 1–4 are complete. Phase 5 (orders and confirmation safety) requires separate user approval before implementation proceeds.
+Phases 1–5 are complete. Phase 6 (MCP server) requires separate user approval before implementation proceeds.
 
