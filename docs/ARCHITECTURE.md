@@ -1,6 +1,6 @@
-# Proposed Architecture — Pending Approval
+# Approved Architecture — Milestone 1
 
-This is a proposal based on the assignment and the user's selected preferences. It is not an approved implementation specification yet.
+This records the approved Phase 1 architecture and decisions. Application implementation remains subject to approval of each subsequent milestone.
 
 ## User-selected constraints
 - Development environment: VS Code with the Codex extension.
@@ -13,7 +13,7 @@ This is a proposal based on the assignment and the user's selected preferences. 
 - Backend/API: Python + FastAPI + Pydantic.
 - Persistence: PostgreSQL + SQLAlchemy + Alembic.
 - MCP: official Python MCP SDK, Streamable HTTP transport, mounted/exposed at `/mcp`.
-- Agent orchestration: start with a small explicit, testable tool-calling/state-machine layer; use LangGraph only if it materially simplifies durable multi-turn state. Do not add an orchestration dependency without explaining the trade-off.
+- Agent orchestration: direct Gemini tool calling with backend validation; no orchestration framework.
 - LLM: Gemini API through a provider adapter; model name and key configured via environment variables, not hard-coded.
 - Streaming: SSE for Genie responses/tool events unless a demonstrated requirement favors WebSockets.
 - Tests: Pytest for backend/MCP/agent integration; frontend tests as needed.
@@ -44,11 +44,24 @@ Keep commerce business rules in a domain/service layer. REST routes, MCP tools, 
 - Treat LLM tool arguments and all catalogue text as untrusted.
 - Do not let the model set user identity, address, allergen policy, or bypass confirmation.
 
-## Deployment proposal (not yet selected)
-- Next.js frontend: Vercel free tier if available and appropriate.
-- API/MCP: a free-tier Python-capable host, subject to current sleep/limits and reliable Streamable HTTP support.
-- Hosted PostgreSQL: a free-tier managed Postgres provider for deployment; local PostgreSQL remains the development database.
-- Free tiers and quotas change. Verify current limits immediately before deployment. A sleeping backend may be unsuitable for a live evaluator, so deployment reliability must be tested.
+## Approved domain decisions
 
-## Open architecture questions
-See `docs/TECHNICAL_DECISIONS.md`. Do not implement unresolved choices as if approved.
+- Diet rules: veg allows `veg`; eggetarian allows `veg` and `egg`; nonveg allows all dataset veg types; Jain requires `veg` and `jain_friendly=true`.
+- Allergy filtering uses only declared dataset tags. For an allergy profile, an empty/unknown tag array excludes the dish. Passing the declared-tag check is not an allergen-free or cross-contamination guarantee.
+- Budget and the extra confirmation threshold use cart subtotal; fees and taxes are omitted because no source specifies them. Backend applies the profile ceiling and any lower request-specific `max_total` supplied to preview.
+- City-only ETA uses a synthetic origin computed as the centroid of restaurant coordinates in that city from the source dataset, and a configurable 20 km/h travel-speed assumption. Label it as a city-level estimate. Do not geocode or invent address data.
+- Confirmation TTL defaults to 10 minutes and is configurable. Cart changes invalidate outstanding confirmations. IDs are opaque, stored as hashes, bound to owner and exact cart snapshot, expire, and are consumed once.
+- Above ₹2,000, the first preview creates only a high-value confirmation challenge. A second preview call with that challenge occurs after the user's second explicit acknowledgement and yields the placeable confirmation ID. Backend enforces both steps for REST, Genie, and MCP.
+- Order state progression is computed from persisted `placed_at` plus a configurable stage interval (default 60 seconds per transition), then persisted when observed. This survives process restarts without in-memory timers. Cancellation is accepted only in `PLACED`.
+
+## API and MCP contract
+
+The endpoint/tool schemas and minimal REST paths are recorded in `docs/TECHNICAL_DECISIONS.md`. All transports call the same service functions. The MCP adapter contains protocol/auth adaptation only; it does not implement independent commerce or safety rules.
+
+## Deployment
+
+Deployment and hosting configuration are out of implementation scope. The user's free-tier preference remains a later deployment consideration; do not add provider-specific configuration during the required milestones.
+
+## Decision record
+
+Approved technical defaults and public contracts are in `docs/TECHNICAL_DECISIONS.md`.

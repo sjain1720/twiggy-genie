@@ -1,4 +1,4 @@
-# Implementation Plan — Draft, Not Approved
+# Implementation Plan — Approved Scope, Phase 1 Complete
 
 ## Phase 0 — Repository and dataset verification
 - Inspect current workspace without Git commands.
@@ -6,15 +6,17 @@
 - Record discrepancies and questions.
 - No application code changes.
 
-## Phase 1 — Architecture and contracts
+## Phase 1 — Architecture and contracts (complete)
 - Finalize stack and monorepo layout.
 - Define database entities and ownership constraints.
 - Define REST contracts and exact MCP input/output schemas.
 - Define auth/token behavior and eval token contract.
 - Define deterministic diet/allergen/price/confirmation rules.
-- No implementation until user approves.
+- Incorporate durable order simulation and shared-service requirements.
+- Acceptance: approved stack; endpoint and eight tool contracts recorded; auth, ownership, diet/allergen, ETA, subtotal, confirmation, lifecycle, and cancellation defaults documented.
+- Result: complete in documentation. No application code changed. Contract review/readback performed; no automated test suite exists yet, so no tests were run in this milestone.
 
-## Phase 2 — Foundation and data import
+## Phase 2 — Foundation and data import (next; awaiting approval)
 - Set up backend/frontend skeleton and local configuration.
 - Define schema/migrations.
 - Implement safe, repeatable dataset import preserving IDs.
@@ -65,4 +67,8 @@
 - Deploy only with user approval.
 - Write README, architecture, test-token instructions, MCP client setup, and actual eval results.
 - User handles all Git/repository/publication actions.
+
+## Current status
+
+Milestone 1 is complete. The next planned milestone is Phase 2 (foundation and data import), which requires a separate user approval before implementation proceeds.
 
